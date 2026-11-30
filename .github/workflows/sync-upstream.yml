@@ -70,6 +70,8 @@ jobs:
       - name: Merge upstream conservatively
         id: sync
         shell: bash
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -182,7 +184,56 @@ jobs:
           done
 
           git commit -m "Merge upstream Jackett master"
-          git push origin HEAD:refs/heads/master
+          candidate="$(git rev-parse HEAD)"
+          (
+            set -euo pipefail
+            audit_dir="$(mktemp -d "$RUNNER_TEMP/zizmor-sync.XXXXXX")"
+            trap 'rm -rf -- "$audit_dir"' EXIT
+            curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+              https://github.com/zizmorcore/zizmor/releases/download/v1.31.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+              --output "$audit_dir/zizmor.tar.gz"
+            printf '%s  %s\n' d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99 "$audit_dir/zizmor.tar.gz" | sha256sum --check --strict
+            tar -xzf "$audit_dir/zizmor.tar.gz" -C "$audit_dir" zizmor
+            python3 -I - "$candidate" "$audit_dir/source" <<'PY'
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+          import subprocess
+          import sys
+          
+          revision, destination = sys.argv[1:]
+          root = Path(destination)
+          root.mkdir()
+          entries = subprocess.check_output(["git", "ls-tree", "-r", "-z", "--full-tree", revision])
+          workflows = 0
+          for entry in entries.split(b"\0"):
+              if not entry:
+                  continue
+              metadata, raw_path = entry.split(b"\t", 1)
+              mode, kind, oid = metadata.decode("ascii").split()
+              path = os.fsdecode(raw_path)
+              if path in (".github", ".github/workflows") and kind != "tree":
+                  raise SystemExit("Unexpected non-directory workflow path")
+              workflow = re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", path)
+              action = re.search(r"(^|/)action\.ya?ml$", path)
+              dependabot = re.fullmatch(r"\.github/dependabot\.ya?ml", path)
+              if not (workflow or action or dependabot):
+                  continue
+              parts = PurePosixPath(path).parts
+              if mode not in ("100644", "100755") or kind != "blob" or any(p in ("", ".", "..") for p in parts) or path.startswith("/"):
+                  raise SystemExit("Unexpected non-regular audit input")
+              target = root.joinpath(*parts)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(subprocess.check_output(["git", "cat-file", "blob", oid]))
+              workflows += bool(workflow)
+          if not workflows:
+              raise SystemExit("Candidate contains no workflow files")
+          PY
+            "$audit_dir/zizmor" --no-config --no-ignores --strict-collection \
+              --min-severity medium --min-confidence high --no-progress "$audit_dir/source"
+            echo "Security audit passed for $candidate"
+          )
+          git push origin "$candidate:refs/heads/master"
 
           head_sha="$(git rev-parse HEAD)"
           echo "changed=true" >> "$GITHUB_OUTPUT"
