@@ -11,6 +11,10 @@ concurrency:
   group: sync-upstream
   cancel-in-progress: false
 
+env:
+  FORK_BRANCH: master
+  REVIEW_BRANCH: sync/upstream-master
+
 jobs:
   sync-labels:
     name: Sync upstream labels
@@ -55,10 +59,32 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-          token: ${{ github.token }}
+          # Require the environment credential so the review PR triggers CI.
+          token: ${{ secrets.SYNC_TOKEN }}
           persist-credentials: true
 
+      - name: Check for outstanding sync reviews
+        id: pending
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::SYNC_TOKEN is required for PR-triggered validation."
+            exit 1
+          fi
+          for branch in "$REVIEW_BRANCH" upstream-sync; do
+            number="$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$FORK_BRANCH" --head "$branch" --state open --json number --jq '.[0].number // empty')"
+            if [[ -n "$number" ]]; then
+              echo "Sync PR #$number already awaits review; leaving it untouched."
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
       - name: Fetch upstream master
+        if: steps.pending.outputs.exists != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -68,6 +94,7 @@ jobs:
           git fetch --prune --no-tags upstream master
 
       - name: Merge upstream conservatively
+        if: steps.pending.outputs.exists != 'true'
         id: sync
         shell: bash
         env:
@@ -77,6 +104,7 @@ jobs:
 
           upstream_sha="$(git rev-parse upstream/master)"
           original_head="$(git rev-parse HEAD)"
+          echo "base_sha=$original_head" >> "$GITHUB_OUTPUT"
 
           # The Actions token can write repository contents but cannot create or
           # modify workflow files. Keep the fork's entire workflow tree stable
@@ -233,18 +261,60 @@ jobs:
               --min-severity medium --min-confidence high --no-progress "$audit_dir/source"
             echo "Security audit passed for $candidate"
           )
-          git push origin "$candidate:refs/heads/master"
+          # Do not publish a candidate that changes the trusted CI tree.
+          git diff --quiet "$original_head" "$candidate" -- .github/workflows || {
+            echo "::error::Candidate changes fork-owned workflow files."
+            exit 1
+          }
+          echo "audited_sha=$candidate" >> "$GITHUB_OUTPUT"
 
           head_sha="$(git rev-parse HEAD)"
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
           echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
 
+      - name: Open audited sync pull request
+        if: steps.sync.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          BASE_SHA: ${{ steps.sync.outputs.base_sha }}
+          AUDITED_SHA: ${{ steps.sync.outputs.audited_sha }}
+        run: |
+          set -euo pipefail
+          # Publish only the audited commit; never rewrite a pending review.
+          [[ "$AUDITED_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$AUDITED_SHA" ]]
+          git merge-base --is-ancestor "$BASE_SHA" "$AUDITED_SHA"
+          remote_base="$(git ls-remote --exit-code origin "refs/heads/$FORK_BRANCH" | cut -f1)"
+          if [[ "$remote_base" != "$BASE_SHA" ]]; then
+            echo "::error::Fork branch advanced during synchronization; retry from the new base."
+            exit 1
+          fi
+          for branch in "$REVIEW_BRANCH" upstream-sync; do
+            number="$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$FORK_BRANCH" --head "$branch" --state open --json number --jq '.[0].number // empty')"
+            if [[ -n "$number" ]]; then
+              echo "::error::A sync review opened while preparing this candidate."
+              exit 1
+            fi
+          done
+          remote_review="$(git ls-remote origin "refs/heads/$REVIEW_BRANCH" | cut -f1)"
+          if [[ -n "$remote_review" && "$remote_review" != "$AUDITED_SHA" ]]; then
+            echo "::error::Existing sync review branch differs; inspect before retrying."
+            exit 1
+          fi
+          git push origin "$AUDITED_SHA:refs/heads/$REVIEW_BRANCH"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$FORK_BRANCH" --head "$REVIEW_BRANCH" \
+            --title "Sync upstream master" \
+            --body "Audited upstream merge candidate. Wait for applicable CI, then use Create a merge commit (not squash or rebase) to retain upstream ancestry."
+          published="$(gh pr view "$REVIEW_BRANCH" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)"
+          [[ "$published" == "$AUDITED_SHA" ]]
+
       - name: Open conflict pull request
         if: steps.sync.outputs.conflict == 'true'
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GH_REPO: ${{ github.repository }}
           FORK_BRANCH: master
           BASE_SHA: ${{ steps.sync.outputs.base_sha }}
@@ -256,7 +326,7 @@ jobs:
         run: bash .github/scripts/sync-conflict-pr.sh
 
       - name: Start artifact build
-        if: steps.sync.outputs.conflict != 'true' && (github.event_name == 'workflow_dispatch' || steps.sync.outputs.changed == 'true')
+        if: steps.pending.outputs.exists != 'true' && steps.sync.outputs.changed == 'false' && github.event_name == 'workflow_dispatch'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           SOURCE_REF: ${{ steps.sync.outputs.head_sha }}
