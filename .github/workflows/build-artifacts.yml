@@ -77,6 +77,9 @@ jobs:
 
       - name: Build Windows package
         shell: pwsh
+        env:
+          REQUESTED_REF: ${{ inputs.source_ref || github.ref }}
+          SOURCE_SHA: ${{ steps.revision.outputs.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
 
@@ -159,8 +162,8 @@ jobs:
 
           @(
             "repository: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY"
-            "commit: ${{ steps.revision.outputs.sha }}"
-            "requested ref: ${{ inputs.source_ref || github.ref }}"
+            "commit: $env:SOURCE_SHA"
+            "requested ref: $env:REQUESTED_REF"
             "runtime: $env:RUNTIME_IDENTIFIER"
             "framework: $env:TARGET_FRAMEWORK"
             "version: $version"
