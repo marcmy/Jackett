@@ -190,9 +190,9 @@ jobs:
             audit_dir="$(mktemp -d "$RUNNER_TEMP/zizmor-sync.XXXXXX")"
             trap 'rm -rf -- "$audit_dir"' EXIT
             curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-              https://github.com/zizmorcore/zizmor/releases/download/v1.31.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+              https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
               --output "$audit_dir/zizmor.tar.gz"
-            printf '%s  %s\n' d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99 "$audit_dir/zizmor.tar.gz" | sha256sum --check --strict
+            printf '%s  %s\n' 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43 "$audit_dir/zizmor.tar.gz" | sha256sum --check --strict
             tar -xzf "$audit_dir/zizmor.tar.gz" -C "$audit_dir" zizmor
             python3 -I - "$candidate" "$audit_dir/source" <<'PY'
           import os
