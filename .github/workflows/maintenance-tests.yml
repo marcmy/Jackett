@@ -6,12 +6,20 @@ on:
     paths:
       - '.github/scripts/**'
       - '.github/workflows/sync-upstream.yml'
+      - '.github/workflows/definitions-update-fork.yml'
+      - '.github/workflows/build-artifacts.yml'
+      - '.github/workflows/codeql-fork.yml'
+      - '.github/workflows/supply-chain-audit.yml'
       - '.github/workflows/maintenance-tests.yml'
   push:
     branches: [master]
     paths:
       - '.github/scripts/**'
       - '.github/workflows/sync-upstream.yml'
+      - '.github/workflows/definitions-update-fork.yml'
+      - '.github/workflows/build-artifacts.yml'
+      - '.github/workflows/codeql-fork.yml'
+      - '.github/workflows/supply-chain-audit.yml'
       - '.github/workflows/maintenance-tests.yml'
   workflow_dispatch:
 

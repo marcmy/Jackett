@@ -1,19 +1,31 @@
 name: Update definitions (fork)
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
+    inputs:
+      full_pipeline:
+        description: Run the build and security scans even if definitions are unchanged
+        required: false
+        default: false
+        type: boolean
   schedule:
     - cron: '0 1 * * *'
 
 permissions: {}
 
 concurrency:
-  group: definitions-update-fork
+  # Both this workflow and Sync upstream write master.
+  group: jackett-master-maintenance
+  queue: max
   cancel-in-progress: false
 
 jobs:
   update-rudub:
     name: Update rudub
+    if: github.repository == 'marcmy/Jackett' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -57,6 +69,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No definition changes since last run."
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -65,20 +78,36 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Start artifact build
-        if: steps.update.outputs.changed == 'true'
+      # GITHUB_TOKEN pushes do not trigger other push-based workflows.
+      # Dispatch once, after the definitions have been committed (or found current).
+      - name: Start build and security scans
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'push' || inputs.full_pipeline == true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           SOURCE_REF: ${{ steps.update.outputs.head_sha }}
         with:
           github-token: ${{ github.token }}
           script: |
-            await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              workflow_id: 'build-artifacts.yml',
-              ref: 'master',
-              inputs: {
-                source_ref: process.env.SOURCE_REF
+            const workflows = [
+              { workflow_id: 'build-artifacts.yml', inputs: { source_ref: process.env.SOURCE_REF } },
+              { workflow_id: 'codeql-fork.yml' },
+              { workflow_id: 'supply-chain-audit.yml' }
+            ];
+            const results = await Promise.allSettled(workflows.map(workflow =>
+              github.rest.actions.createWorkflowDispatch({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: 'master',
+                ...workflow
+              })
+            ));
+            const failed = results.flatMap((result, index) => {
+              if (result.status === 'fulfilled') {
+                core.info(`Dispatched ${workflows[index].workflow_id}`);
+                return [];
               }
+              return [`${workflows[index].workflow_id}: ${result.reason}`];
             });
+            if (failed.length) {
+              core.setFailed(`Workflow dispatch failed: ${failed.join('; ')}`);
+            }

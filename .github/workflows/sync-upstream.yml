@@ -8,7 +8,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: sync-upstream
+  # Serialize with the definition updater to prevent competing bot pushes.
+  group: jackett-master-maintenance
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -207,21 +209,19 @@ jobs:
           PR_NOTE: The sync normally auto-resolves content-equivalent conflicts and `.csproj` package-version bumps, so those files may be listed too.
         run: bash .github/scripts/sync-conflict-pr.sh
 
-      - name: Start artifact build
+      - name: Start post-sync pipeline
         if: steps.sync.outputs.conflict != 'true' && (github.event_name == 'workflow_dispatch' || steps.sync.outputs.changed == 'true')
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
-        env:
-          SOURCE_REF: ${{ steps.sync.outputs.head_sha }}
         with:
           github-token: ${{ github.token }}
           script: |
             await github.rest.actions.createWorkflowDispatch({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              workflow_id: 'build-artifacts.yml',
+              workflow_id: 'definitions-update-fork.yml',
               ref: 'master',
               inputs: {
-                source_ref: process.env.SOURCE_REF
+                full_pipeline: 'true'
               }
             });
 

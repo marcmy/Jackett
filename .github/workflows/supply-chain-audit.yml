@@ -5,9 +5,7 @@ on:
   pull_request:
     branches:
       - master
-  push:
-    branches:
-      - master
+  # Master scans are dispatched by Update definitions (fork).
   schedule:
     - cron: "23 7 * * 1"
 
