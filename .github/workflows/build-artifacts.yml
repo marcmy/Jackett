@@ -1,14 +1,7 @@
 name: Build custom artifacts
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - "src/**"
-      - "Installer.iss"
-      - "jackett_launcher.bat"
-      - ".github/workflows/build-artifacts.yml"
+  # Master builds are dispatched by Update definitions (fork).
   pull_request:
     branches:
       - master
@@ -28,8 +21,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: build-custom-${{ inputs.source_ref || github.ref }}
-  cancel-in-progress: true
+  group: build-custom-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  queue: max
+  cancel-in-progress: false
 
 env:
   DOTNET_NOLOGO: true
