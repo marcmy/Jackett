@@ -280,7 +280,6 @@ Prior versions of Jackett are no longer supported.
  * ArabTorrents [![(invite needed)][inviteneeded]](#)
  * AsianCinema
  * AsianDVDClub (ADC)
- * AstraTorrent
  * Audiences
  * AudioNews (AN)
  * Aussierul.es [![(invite needed)][inviteneeded]](#)
@@ -310,6 +309,7 @@ Prior versions of Jackett are no longer supported.
  * BlueTorrents
  * BlurayTracker
  * Blutopia (BLU)
+ * BookVault
  * Borgzelle [![(invite needed)][inviteneeded]](#)
  * Boxing Torrents
  * Brasil Tracker
