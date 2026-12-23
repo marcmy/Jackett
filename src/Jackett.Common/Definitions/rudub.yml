@@ -9,10 +9,8 @@ type: semi-private
 encoding: windows-1251
 followredirect: true
 links:
-  - https://dec22.rudub.bet/
+  - https://dec23.rudub.bet/
 legacylinks:
-  - https://dec07.rudub.bet/
-  - http://dec08.rudub.bet/
   - https://dec08.rudub.bet/
   - http://dec09.rudub.bet/
   - https://dec09.rudub.bet/
@@ -41,6 +39,8 @@ legacylinks:
   - http://dec21.rudub.bet/
   - https://dec21.rudub.bet/
   - http://dec22.rudub.bet/
+  - https://dec22.rudub.bet/
+  - http://dec23.rudub.bet/
 caps:
   categorymappings:
     - {id: 1, cat: TV, desc: "TV"}
