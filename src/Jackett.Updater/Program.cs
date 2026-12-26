@@ -442,6 +442,7 @@ namespace Jackett.Updater
                 "Definitions/extremetorrents.yml",
                 "Definitions/extremlymtorrents.yml",
                 "Definitions/exttorrents.yml",
+                "Definitions/f1carreras-api.yml",
                 "Definitions/f1gp.yml", // renamed to Sportz247
                 "Definitions/falkonvisionteam.yml",
                 "Definitions/fantasticheaven.yml",
@@ -500,6 +501,8 @@ namespace Jackett.Updater
                 "Definitions/hd4free.yml",
                 "Definitions/hdai.yml",
                 "Definitions/hdatmos.yml",
+                "Definitions/hdbao.yml",
+                "Definitions/hdbao-api.yml",
                 "Definitions/hdbc.yml", // renamed to hdbitscom
                 "Definitions/hdbits.yml",
                 "Definitions/hdbitscom.yml",
@@ -794,6 +797,7 @@ namespace Jackett.Updater
                 "Definitions/spidertk.yml",
                 "Definitions/sporthd.yml",
                 "Definitions/sportscraze.yml",
+                "Definitions/sportshd-api.yml",
                 "Definitions/sportz247.yml", // renamed to racing4us
                 "Definitions/sugoimusic.yml",
                 "Definitions/sukebei-pantsu.yml",
@@ -855,6 +859,7 @@ namespace Jackett.Updater
                 "Definitions/torrent9clone.yml", // renamed to torrent9-tel #15217
                 "Definitions/torrentavenue-api.yml", // renamed to torrenthaven #16892
                 "Definitions/torrentbomb.yml",
+                "Definitions/torrentbyte.yml",
                 "Definitions/torrentcontrol.yml",
                 "Definitions/torrentcore.yml",
                 "Definitions/torrentcouch.yml",

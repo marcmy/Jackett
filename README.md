@@ -157,7 +157,6 @@ Prior versions of Jackett are no longer supported.
  * torrent.by
  * torrent-pirat
  * Torrent9
- * TorrentByte
  * TorrentDownload
  * TorrentGalaxyClone
  * TorrentKitty
@@ -371,7 +370,6 @@ Prior versions of Jackett are no longer supported.
  * ExoticaZ (YourExotic)
  * Explosiv-World (E-W)
  * ExtremeBits
- * F1Carreras
  * FANO.IN [![(invite needed)][inviteneeded]](#)
  * Fappaizuri
  * Femdomcult
@@ -407,7 +405,6 @@ Prior versions of Jackett are no longer supported.
  * HD-Torrents (HDT) [![(invite needed)][inviteneeded]](#)
  * HD-UNiT3D
  * HDArea (HDA)
- * HDBao
  * HDBits [![(invite needed)][inviteneeded]](#)
  * HDChina (HDWing) [![(invite needed)][inviteneeded]](#)
  * HDCiTY (HDC)
@@ -600,7 +597,6 @@ Prior versions of Jackett are no longer supported.
  * Spirit of Revolution [![(invite needed)][inviteneeded]](#)
  * SportsCora
  * SportsCult
- * SportsHD
  * SpringSunday (SSD) [![(invite needed)][inviteneeded]](#)
  * StageAbove (PTSKIT)
  * Stellarwinds
