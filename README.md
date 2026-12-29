@@ -246,7 +246,6 @@ Prior versions of Jackett are no longer supported.
 <details> <summary> <b> Supported Private Trackers </b> </summary>
 
  * 0day.kiev
- * 0DayFiles
  * 13City
  * 1ptbar
  * 3D Torrents (3DT)
@@ -274,7 +273,6 @@ Prior versions of Jackett are no longer supported.
  * Araba Fenice (Phoenix) [![(invite needed)][inviteneeded]](#)
  * ArabicSource
  * ArabP2P
- * ArabScene [![(invite needed)][inviteneeded]](#)
  * ArabTorrents [![(invite needed)][inviteneeded]](#)
  * AsianCinema
  * AsianDVDClub (ADC)
@@ -323,7 +321,6 @@ Prior versions of Jackett are no longer supported.
  * CapybaraBR
  * Carpathians
  * CarPT
- * Cathode-Ray.Tube (CRT)
  * CeskeForum
  * CGPeers [![(invite needed)][inviteneeded]](#)
  * CHDBits [![(invite needed)][inviteneeded]](#)
@@ -402,7 +399,6 @@ Prior versions of Jackett are no longer supported.
  * HD-Only (HDO)
  * HD-Space (HDS)
  * HD-Torrents (HDT)
- * HD-UNiT3D
  * HDArea (HDA)
  * HDBits [![(invite needed)][inviteneeded]](#)
  * HDChina (HDWing) [![(invite needed)][inviteneeded]](#)
@@ -472,7 +468,6 @@ Prior versions of Jackett are no longer supported.
  * Mansão dos Animes (MDAN)
  * March [![(invite needed)][inviteneeded]](#)
  * Matrix
- * MeseVilág (Fairytale World)
  * MetalGuru [![(invite needed)][inviteneeded]](#)
  * MidnightScene
  * Milkie (ME)
@@ -688,7 +683,6 @@ Prior versions of Jackett are no longer supported.
  * Zenith [![(invite needed)][inviteneeded]](#)
  * ZmPT (织梦)
  * ZooToons [![(invite needed)][inviteneeded]](#)
- * ZRPT (自然) [![(invite needed)][inviteneeded]](#)
  * ZXX CLUB
 </details>
 
