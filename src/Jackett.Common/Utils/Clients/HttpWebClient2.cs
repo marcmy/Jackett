@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using FlareSolverrSharp;
 using Jackett.Common.Helpers;
@@ -21,6 +22,7 @@ namespace Jackett.Common.Utils.Clients
     public class HttpWebClient2 : WebClient
     {
         private readonly CookieContainer cookies;
+        private ClearanceHandler _clearanceHandler;
         private HttpClientHandler _httpClientHandler;
         private HttpClient _httpClient;
 
@@ -71,14 +73,15 @@ namespace Jackett.Common.Utils.Clients
                 ServerCertificateCustomValidationCallback = ValidateCertificate,
             };
 
-            _httpClient = new HttpClient(new ClearanceHandler(serverConfig.FlareSolverrUrl)
+            _clearanceHandler = new ClearanceHandler(serverConfig.FlareSolverrUrl)
             {
                 MaxTimeout = serverConfig.FlareSolverrMaxTimeout,
                 ProxyUrl = serverConfig.GetProxyUrl(false),
                 ProxyUsername = serverConfig.ProxyUsername,
                 ProxyPassword = serverConfig.ProxyPassword,
                 InnerHandler = _httpClientHandler,
-            });
+            };
+            _httpClient = new HttpClient(_clearanceHandler);
 
             if (!string.IsNullOrWhiteSpace(serverConfig.FlareSolverrUrl))
             {
@@ -104,7 +107,8 @@ namespace Jackett.Common.Utils.Clients
         public override void SetTimeout(int seconds)
         {
             ClientTimeout = seconds;
-            _httpClient.Timeout = TimeSpan.FromSeconds(ClientTimeout);
+            _clearanceHandler.RequestTimeout = TimeSpan.FromSeconds(ClientTimeout);
+            _httpClient.Timeout = Timeout.InfiniteTimeSpan;
         }
 
         protected override async Task<WebResult> Run(WebRequest webRequest)
