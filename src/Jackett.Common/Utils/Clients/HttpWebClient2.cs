@@ -18,24 +18,22 @@ using NLog;
 namespace Jackett.Common.Utils.Clients
 {
     // Compared to HttpWebClient this implementation will reuse the HttpClient instance (one per indexer).
-    // This should improve performance and avoid problems with too man open file handles.
+    // This should improve performance and avoid problems with too many open file handles.
     public class HttpWebClient2 : WebClient
     {
         private readonly CookieContainer cookies;
-        private ClearanceHandler clearanceHandlr;
-        private HttpClientHandler clientHandlr;
-        private HttpClient client;
+        private ClearanceHandler _clearanceHandler;
+        private HttpClientHandler _httpClientHandler;
+        private HttpClient _httpClient;
 
         public HttpWebClient2(IProcessService p, Logger l, IConfigurationService c, ServerConfig sc)
-            : base(p: p,
-                   l: l,
-                   c: c,
-                   sc: sc)
+            : base(p: p, l: l, c: c, sc: sc)
         {
             cookies = new CookieContainer
             {
                 PerDomainCapacity = 100 // By default, only 20 cookies are allowed per domain
             };
+
             CreateClient();
         }
 
@@ -63,14 +61,7 @@ namespace Jackett.Common.Utils.Clients
 
         public void CreateClient()
         {
-            clearanceHandlr = new ClearanceHandler(serverConfig.FlareSolverrUrl)
-            {
-                MaxTimeout = serverConfig.FlareSolverrMaxTimeout,
-                ProxyUrl = serverConfig.GetProxyUrl(false),
-                ProxyUsername = serverConfig.ProxyUsername,
-                ProxyPassword = serverConfig.ProxyPassword
-            };
-            clientHandlr = new HttpClientHandler
+            _httpClientHandler = new HttpClientHandler
             {
                 CookieContainer = cookies,
                 AllowAutoRedirect = false, // Do not use this - Bugs ahoy! Lost cookies and more.
@@ -82,10 +73,24 @@ namespace Jackett.Common.Utils.Clients
                 ServerCertificateCustomValidationCallback = ValidateCertificate,
             };
 
-            clearanceHandlr.InnerHandler = clientHandlr;
-            client = new HttpClient(clearanceHandlr);
+            _clearanceHandler = new ClearanceHandler(serverConfig.FlareSolverrUrl)
+            {
+                MaxTimeout = serverConfig.FlareSolverrMaxTimeout,
+                ProxyUrl = serverConfig.GetProxyUrl(false),
+                ProxyUsername = serverConfig.ProxyUsername,
+                ProxyPassword = serverConfig.ProxyPassword,
+                InnerHandler = _httpClientHandler,
+            };
+            _httpClient = new HttpClient(_clearanceHandler);
 
-            SetTimeout(ClientTimeout);
+            if (!string.IsNullOrWhiteSpace(serverConfig.FlareSolverrUrl))
+            {
+                SetTimeout(Math.Min(Math.Max(ClientTimeout, serverConfig.FlareSolverrMaxTimeout), 300));
+            }
+            else
+            {
+                SetTimeout(ClientTimeout);
+            }
         }
 
         // Called everytime the ServerConfig changes
@@ -93,7 +98,7 @@ namespace Jackett.Common.Utils.Clients
         {
             base.OnNext(value);
             // recreate client if needed (can't just change the proxy attribute)
-            if (!ReferenceEquals(clientHandlr.Proxy, webProxy))
+            if (!ReferenceEquals(_httpClientHandler.Proxy, webProxy))
             {
                 CreateClient();
             }
@@ -102,8 +107,8 @@ namespace Jackett.Common.Utils.Clients
         public override void SetTimeout(int seconds)
         {
             ClientTimeout = seconds;
-            clearanceHandlr.RequestTimeout = TimeSpan.FromSeconds(ClientTimeout);
-            client.Timeout = Timeout.InfiniteTimeSpan;
+            _clearanceHandler.RequestTimeout = TimeSpan.FromSeconds(ClientTimeout);
+            _httpClient.Timeout = Timeout.InfiniteTimeSpan;
         }
 
         protected override async Task<WebResult> Run(WebRequest webRequest)
@@ -173,7 +178,7 @@ namespace Jackett.Common.Utils.Clients
                 request.Method = HttpMethod.Get;
             }
 
-            using var responseMessage = await client.SendAsync(request);
+            using var responseMessage = await _httpClient.SendAsync(request);
 
             var result = new WebResult
             {
